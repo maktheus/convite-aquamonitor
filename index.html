@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Chamado dos Quatro</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Outfit:wght@300;400;700&display=swap');
+
+        :root {
+            --color-conquest: #e0e0e0;
+            /* White/Silver */
+            --color-war: #ff3c3c;
+            /* Red/Neon */
+            --color-famine: #d4af37;
+            /* Gold/Luxury */
+            --color-death: #00ff9d;
+            /* Pale Green/Cyber */
+            --bg-color: #050505;
+            --glass-bg: rgba(20, 20, 20, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Cinzel', serif;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        /* Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at center, #1a0b0b 0%, #000000 100%);
+        }
+
+        /* Lock Screen */
+        #lock-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease-out;
+        }
+
+        .lock-content {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .lock-input {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--color-war);
+            color: #fff;
+            padding: 10px;
+            font-family: 'Cinzel', serif;
+            font-size: 2rem;
+            text-align: center;
+            width: 300px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .lock-input::placeholder {
+            color: #555;
+        }
+
+        .lock-input:focus {
+            border-bottom-color: #fff;
+            box-shadow: 0 10px 20px -10px var(--color-war);
+        }
+
+        .error-msg {
+            color: var(--color-war);
+            margin-top: 15px;
+            height: 20px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        /* Main Content with Glassmorphism */
+        #main-content {
+            display: none;
+            position: relative;
+            z-index: 10;
+        }
+
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .hero h1 {
+            font-size: 5vw;
+            color: #fff;
+            text-shadow: 0 0 30px rgba(255, 60, 60, 0.5);
+            margin: 0;
+            line-height: 1.1;
+            mix-blend-mode: overlay;
+        }
+
+        .hero p {
+            font-size: 1.5rem;
+            color: #aaa;
+            margin-top: 20px;
+            max-width: 600px;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            font-size: 2rem;
+            animation: bounce 2s infinite;
+            opacity: 0.7;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 50px 20px;
+        }
+
+        .pillars {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+            perspective: 1000px;
+        }
+
+        .pillar-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            padding: 40px 30px;
+            border-radius: 4px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pillar-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Variant Colors */
+        .pillar-card.conquest:hover {
+            box-shadow: 0 0 30px var(--color-conquest);
+            border-color: var(--color-conquest);
+        }
+
+        .pillar-card.war:hover {
+            box-shadow: 0 0 30px var(--color-war);
+            border-color: var(--color-war);
+        }
+
+        .pillar-card.famine:hover {
+            box-shadow: 0 0 30px var(--color-famine);
+            border-color: var(--color-famine);
+        }
+
+        .pillar-card.death:hover {
+            box-shadow: 0 0 30px var(--color-death);
+            border-color: var(--color-death);
+        }
+
+        .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: inline-block;
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+        }
+
+        .pillar-card h3 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+        }
+
+        .benefits-list {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+        }
+
+        .benefits-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ddd;
+        }
+
+        .highlight {
+            font-weight: 700;
+            color: #fff;
+        }
+
+        /* CTA */
+        .cta-section {
+            padding: 150px 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .cta-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to top, #000, transparent);
+            z-index: -1;
+        }
+
+        .glitch-btn {
+            background: transparent;
+            color: #fff;
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            padding: 25px 60px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            text-decoration: none;
+            display: inline-block;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+            backdrop-filter: blur(5px);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+        }
+
+        .glitch-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .glitch-btn:hover {
+            border-color: var(--color-war);
+            box-shadow: 0 0 20px var(--color-war), inset 0 0 20px rgba(138, 12, 12, 0.5);
+            text-shadow: 0 0 10px #fff;
+        }
+
+        .glitch-btn:hover::before {
+            left: 100%;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            20%,
+            50%,
+            80%,
+            100% {
+                transform: translateY(0);
+            }
+
+            40% {
+                transform: translateY(-20px);
+            }
+
+            60% {
+                transform: translateY(-10px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Canvas para os Boids -->
+    <canvas id="canvas-container"></canvas>
+
+    <!-- Tela de Bloqueio -->
+    <div id="lock-screen">
+        <div class="lock-content">
+            <h2 style="margin-bottom: 30px; opacity: 0.8;">Protocolo de Acesso</h2>
+            <input type="password" id="password-input" class="lock-input" placeholder="DIGITE A CHAVE">
+            <div id="error-msg" class="error-msg">Acesso Negado</div>
+        </div>
+    </div>
+
+    <!-- Conteúdo Principal -->
+    <div id="main-content">
+        <div class="hero">
+            <h1>O Quarto Selo</h1>
+            <p>Startup Deep Tech | AquaMonitor | FAPEAM 2026</p>
+            <p style="font-size: 1rem; color: var(--color-war); letter-spacing: 2px; margin-top: 10px;">VOCÊ FOI
+                CONVOCADO</p>
+            <div class="scroll-indicator">↓</div>
+        </div>
+
+        <div class="container">
+            <div class="pillars">
+                <!-- Conquista -->
+                <div class="pillar-card conquest">
+                    <div class="icon">👑</div>
+                    <h3>Conquista</h3>
+                    <p>Dominaremos o monitoramento ambiental na Amazônia com <strong>IoT Invisível</strong> e
+                        Inteligência Artificial. Nossa ambição não tem fronteiras.</p>
+                </div>
+
+                <!-- Guerra -->
+                <div class="pillar-card war">
+                    <div class="icon">⚔️</div>
+                    <h3>Guerra</h3>
+                    <p>Lutaremos nas trincheiras do código: <strong>C++ no ESP32, React no Front e Python na
+                            Nuvem</strong>. O inimigo é a ineficiência.</p>
+                </div>
+
+                <!-- Fome (Abundância) -->
+                <div class="pillar-card famine">
+                    <div class="icon">⚖️</div>
+                    <h3>Recompensa</h3>
+                    <ul class="benefits-list">
+                        <li>💻 <span class="highlight">MacBooks Pro/Dell G15</span> (Equipamento de Elite)</li>
+                        <li>✈️ <span class="highlight">Expedições a SP</span> (Viagens Pagas)</li>
+                        <li>🚀 Acesso a Laboratórios de Ponta</li>
+                    </ul>
+                </div>
+
+                <!-- Morte (Transformação) -->
+                <div class="pillar-card death">
+                    <div class="icon">💀</div>
+                    <h3>Legado</h3>
+                    <p>Enterraremos as velhas tecnologias. Quem estiver conosco escreverá o código que definirá o futuro
+                        da bioeconomia.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="cta-section">
+            <div class="cta-bg"></div>
+            <h2 style="margin-bottom: 20px;">O Pacto Final</h2>
+            <p style="margin-bottom: 50px; opacity: 0.7;">Ao aceitar, não há volta. Junte-se aos Cavaleiros.</p>
+            <a id="whatsapp-link" href="#" class="glitch-btn" target="_blank">ACEITAR MISSÃO</a>
+        </div>
+    </div>
+
+    <script>
+        // --- BOIDS SIMULATION ---
+        const canvas = document.getElementById('canvas-container');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let boids = [];
+        const numBoids = 150;
+        const visualRange = 75;
+        let mouse = { x: 0, y: 0 };
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        class Boid {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = Math.random() * 4 - 2;
+                this.vy = Math.random() * 4 - 2;
+                // Cores baseadas nos 4 cavaleiros
+                const colors = ['#e0e0e0', '#ff3c3c', '#d4af37', '#00ff9d'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.history = [];
+            }
+
+            update() {
+                // Regras Simples de Boids
+                let separationX = 0, separationY = 0;
+                let alignmentX = 0, alignmentY = 0;
+                let cohesionX = 0, cohesionY = 0;
+                let numNeighbors = 0;
+
+                // Mouse Interaction (Medo/Atração) - Mouse é um predador (War)
+                const dxMouse = this.x - mouse.x;
+                const dyMouse = this.y - mouse.y;
+                const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+                if (distMouse < 150) {
+                    this.vx += dxMouse * 0.05; // Foge do mouse
+                    this.vy += dyMouse * 0.05;
+                }
+
+                for (let other of boids) {
+                    if (other === this) continue;
+
+                    const dx = this.x - other.x;
+                    const dy = this.y - other.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < visualRange) {
+                        // Separação
+                        if (distance < 20) {
+                            separationX += dx;
+                            separationY += dy;
+                        }
+                        // Alinhamento
+                        alignmentX += other.vx;
+                        alignmentY += other.vy;
+                        // Coesão
+                        cohesionX += other.x;
+                        cohesionY += other.y;
+                        numNeighbors++;
+                    }
+                }
+
+                if (numNeighbors > 0) {
+                    alignmentX /= numNeighbors;
+                    alignmentY /= numNeighbors;
+                    cohesionX /= numNeighbors;
+                    cohesionY /= numNeighbors;
+
+                    const centeringFactor = 0.005; // Coesão
+                    const matchingFactor = 0.05;   // Alinhamento
+
+                    this.vx += (alignmentX - this.vx) * matchingFactor;
+                    this.vy += (alignmentY - this.vy) * matchingFactor;
+                    this.vx += (cohesionX - this.x) * centeringFactor;
+                    this.vy += (cohesionY - this.y) * centeringFactor;
+                }
+
+                const avoidFactor = 0.05; // Separação
+                this.vx += separationX * avoidFactor;
+                this.vy += separationY * avoidFactor;
+
+                // Limitar velocidade
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                const maxSpeed = 3;
+                if (speed > maxSpeed) {
+                    this.vx = (this.vx / speed) * maxSpeed;
+                    this.vy = (this.vy / speed) * maxSpeed;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Bordas (infinito)
+                if (this.x < 0) this.x = width;
+                if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                if (this.y > height) this.y = 0;
+
+                // Rastro
+                this.history.push({ x: this.x, y: this.y });
+                if (this.history.length > 10) this.history.shift();
+            }
+
+            draw() {
+                // Desenhar Rastro
+                ctx.beginPath();
+                for (let i = 0; i < this.history.length; i++) {
+                    ctx.lineTo(this.history[i].x, this.history[i].y);
+                }
+                ctx.strokeStyle = this.color;
+                ctx.globalAlpha = 0.2;
+                ctx.stroke();
+
+                // Desenhar Boid (Partícula)
+                ctx.globalAlpha = 0.8;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Inicializar Boids
+        for (let i = 0; i < numBoids; i++) {
+            boids.push(new Boid());
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height); // Limpar tela com transparência para efeito trails, ou total
+            // Para efeito "fumaça", podemos usar fillRect com alpha baixo em vez de clearRect, mas glassmorphism prefere clearRect
+
+            // Fundo semi-transparente para rastro suave (opcional, aqui usando clear para nitidez no glass)
+            // ctx.fillStyle = 'rgba(5, 5, 5, 0.1)';
+            // ctx.fillRect(0, 0, width, height);
+
+            for (let boid of boids) {
+                boid.update();
+                boid.draw();
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+
+        // --- LOGIC DE SENHA ---
+        function checkPassword() {
+            const input = document.getElementById('password-input');
+            const errorMsg = document.getElementById('error-msg');
+            const lockScreen = document.getElementById('lock-screen');
+            const mainContent = document.getElementById('main-content');
+
+            // "hellfire333" em Base64
+            if (btoa(input.value) === "aGVsbGZpcmUzMzM=") {
+                input.blur();
+                lockScreen.style.opacity = '0';
+                setTimeout(() => {
+                    lockScreen.style.display = 'none';
+                    mainContent.style.display = 'block';
+                    // Trigger reflow/animation if needed
+                }, 1000);
+            } else {
+                errorMsg.style.opacity = '1';
+                input.value = '';
+                // Shake effect
+                input.style.transform = 'translateX(10px)';
+                setTimeout(() => input.style.transform = 'translateX(-10px)', 100);
+                setTimeout(() => input.style.transform = 'translateX(0)', 200);
+            }
+        }
+
+        document.getElementById('password-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkPassword();
+        });
+
+        // Configuração do WhatsApp (Número Confirmado com o usuário: 55 92 9819621)
+        // Nota: Ainda parece faltar dígitos no meio, mas usando o input literal do usuário.
+        const destinationNumber = "55929819621";
+        const message = encodeURIComponent("Eu aceito o chamado. Quero fazer parte da AquaMonitor e reivindicar meu lugar entre os Cavaleiros.");
+        document.getElementById('whatsapp-link').href = `https://wa.me/${destinationNumber}?text=${message}`;
+
+    </script>
+</body>
+
+</html>
